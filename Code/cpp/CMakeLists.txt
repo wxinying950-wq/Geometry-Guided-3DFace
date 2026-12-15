@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 project(FaceStitcheCppDemo LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -12,19 +12,6 @@ set(FACESTITCHE_OPENCV_ROOT "${FACESTITCHE_ROOT}/Env/opencv")
 set(_bundled_include_dir "${FACESTITCHE_OPENCV_ROOT}/include")
 set(_bundled_library_dir "${FACESTITCHE_OPENCV_ROOT}/lib")
 set(_bundled_runtime_dir "${FACESTITCHE_OPENCV_ROOT}/bin")
-set(_bundled_runtime_zip "${_bundled_runtime_dir}/opencv_world450.dll.zip")
-
-# The runtime DLL is stored as a ZIP so the repository can be uploaded through
-# GitHub's file APIs. Extract it during configure when the DLL is not already
-# present. CMake's bundled tar command supports ZIP archives on Windows.
-if(EXISTS "${_bundled_runtime_zip}" AND NOT EXISTS "${_bundled_runtime_dir}/opencv_world450.dll")
-    execute_process(
-        COMMAND "${CMAKE_COMMAND}" -E chdir "${_bundled_runtime_dir}" tar xf "${_bundled_runtime_zip}"
-        RESULT_VARIABLE _opencv_extract_result)
-    if(NOT _opencv_extract_result EQUAL 0 OR NOT EXISTS "${_bundled_runtime_dir}/opencv_world450.dll")
-        message(FATAL_ERROR "Could not extract ${_bundled_runtime_zip}")
-    endif()
-endif()
 
 set(OPENCV_INCLUDE_DIR "${_bundled_include_dir}" CACHE PATH "OpenCV include directory")
 set(OPENCV_LIBRARY_DIR "${_bundled_library_dir}" CACHE PATH "OpenCV library directory")
@@ -75,12 +62,25 @@ if(MSVC)
     target_compile_options(facestitche_demo PRIVATE /utf-8)
 endif()
 
-# Keep the executable self-contained after building. This removes the need
-# to add Env/bin to PATH when the bundled OpenCV copy is used.
+# GitHub carries the runtime as a ZIP. The standalone archive can also
+# carry the uncompressed DLL. Copy just the runtime beside the executable.
 if(OPENCV_RUNTIME_DIR)
+    set(runtime_dll "${OPENCV_RUNTIME_DIR}/opencv_world450.dll")
+    if(NOT EXISTS "${runtime_dll}")
+        set(runtime_zip "${OPENCV_RUNTIME_DIR}/opencv_world450.dll.zip")
+        if(NOT EXISTS "${runtime_zip}")
+            message(FATAL_ERROR "Missing bundled OpenCV runtime: ${runtime_zip}")
+        endif()
+        set(runtime_extract_dir "${CMAKE_CURRENT_BINARY_DIR}/opencv-runtime")
+        file(MAKE_DIRECTORY "${runtime_extract_dir}")
+        file(ARCHIVE_EXTRACT INPUT "${runtime_zip}" DESTINATION "${runtime_extract_dir}")
+        set(runtime_dll "${runtime_extract_dir}/opencv_world450.dll")
+        if(NOT EXISTS "${runtime_dll}")
+            message(FATAL_ERROR "OpenCV ZIP must contain opencv_world450.dll at its root")
+        endif()
+    endif()
     add_custom_command(TARGET facestitche_demo POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_directory
-            "${OPENCV_RUNTIME_DIR}"
-            "$<TARGET_FILE_DIR:facestitche_demo>"
-        COMMENT "Copying bundled OpenCV runtime DLLs")
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${runtime_dll}" "$<TARGET_FILE_DIR:facestitche_demo>"
+        COMMENT "Copying bundled OpenCV runtime")
 endif()
