@@ -1,0 +1,10 @@
+# Generated CMake and Visual Studio files
+Code/cpp/build/
+Code/cpp/build-*/
+Output/
+
+# Local editor and operating-system files
+.vs/
+*.user
+Thumbs.db
+Desktop.ini
