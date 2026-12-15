@@ -1,0 +1,5 @@
+The OpenCV 4.5.0 headers, import library and compressed Windows x64 DLL are the same files carried by the Geometry-Guided-3DFace GitHub repository at commit 00c8a56066d400e4e1ea4e177c9b8f37cec0b92c.
+
+OpenCV 4.5.0 release: https://github.com/opencv/opencv/releases/tag/4.5.0
+OpenCV Apache License 2.0: LICENSE.txt
+OpenCV third-party sources and component notices: https://github.com/opencv/opencv/tree/4.5.0/3rdparty
